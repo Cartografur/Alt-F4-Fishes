@@ -1,5 +1,7 @@
 body {
 	background-color: #008080;
+	margin: 0; /*justerar mariginal runt sidans innehåll*/
+	overflow: hidden; /*tar bort scrollbar, "klipper" överflöd*/
 }
 .tankWrap {
   width: fit-content;

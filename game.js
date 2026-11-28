@@ -50,11 +50,7 @@ const depthSpeed = 0.1;  	//hur snabbt fiskar glider i djupled (s per sekund)
 	// === 3 HÄRLEDDA VÄRDEN
 		//	3:1 Tankens geometri
 const ctx = canvas.getContext("2d");
-const W = canvas.width; //canvas bredd i px
-const H = canvas.height; //canvas höjd i px
-const sandY = H-sandFrontH; //sanden på framsidan av akvariet, y-värde
 const waterTop = surfaceY + surfaceH; //bandet av vattenyta. högsta kant för fisk. Samma för alla 'djup'
-const vp = { x: W/2, y: surfaceY }; //vanishing point, mitten av horisontlinjen. Bredd/2 och y från vattenytans topp
 
 		//	3:2 Fiskrelaterat
 const fishFront = lerp(bandEdge(0), bandEdge(1), depthBuffer); //främsta djupet för fisk
@@ -62,11 +58,11 @@ const fishFront = lerp(bandEdge(0), bandEdge(1), depthBuffer); //främsta djupet
 	// === 4 TILLSTÅND (allt som ändras under spelets gång)
 let lightsOn=true;
 
+let W, H, sandY, vp; //alla värden räknas ut i updateSize
+
 let backDepth, backWall, fishBack; // alla värden räknas ut i updateDepth 
 
 const sandCanvas = document.createElement("canvas"); //en dold canvas, syns inte på sidan
-sandCanvas.width = W;
-sandCanvas.height = H;
 
 const sctx = sandCanvas.getContext("2d"); 
 
@@ -128,7 +124,18 @@ function makeBounds(s) { //s = skalfaktor. Funktion för skalning av de olika vi
 		floor: Math.round(scale(sandY, vp.y, s)),
 		top: Math.round(scale(lidY, vp.y,s)),
 	};
-}	
+}
+function updateSize(){ //räknar om allt som beror på canvasens storlek som i sin tur beror på skräm/webläsare
+	canvas.width = 320;
+	canvas.height = 180;
+	W = canvas.width; //canvas bredd
+	H = canvas.height; //canvas höjd
+	sandY = H-sandFrontH; //sanden på framsidan av akvariet, y-värde
+	vp = { x: W/2, y: surfaceY }; //vanishing point, mitten av horisontlinjen. Bredd/2 och y från vattenytans topp
+	sandCanvas.width = W;
+	sandCanvas.height = H;
+	updateDepth();
+}
 function updateDepth() { //räknar om allt som beror på tankens djup
 	backDepth = bandEdge(bandCount); //bakväggens djup
 	fishBack = lerp(backDepth, bandEdge(bandCount - 1), depthBuffer); //bakersta djupet för fisk
@@ -375,7 +382,7 @@ depthDown.addEventListener("click", () => {
 
 
 	// === 12 START OCH LOOP (ladda sprites → skapa fiskar → gameLoop)
-updateDepth();
+updateSize();
 
 const loads = species.map(sp => { // ett "löfte" per bild
 	sp.sprite = new Image();
