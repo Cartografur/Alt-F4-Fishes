@@ -1,9 +1,9 @@
 	// === 1 ELEMENT (från HTML)
-const canvas= document.getElementById("tank");
+const canvas = document.getElementById("tank");
 const lightBtn = document.getElementById("lightBtn");
 const depthUp = document.getElementById("depthUp");
 const depthDown = document.getElementById("depthDown");
-
+const menu = document.getElementById("menu");
 
 	// === 2 INSTÄLLNINGAR
 		//	2:1 Tank, djup och band
@@ -15,6 +15,7 @@ const lidY = 0; //top av tanken, lock, y-värde i framkant.
 const surfaceY = 20; //Vattenytans topp = horisontlinjen, y-värde
 const sandFrontH = 25; //px höjd för sand i framkant
 const surfaceH = 2; //Ytlinjens tjocklek/höjd i px
+const goalH = 180; // "spelpixlar". en målhöjd för att anpassa tanken till olika skärmstorlekar/upplösningar.
 
 		//	2:2 Färger och dimma
 const lightColor = [0, 0, 20]; // R G B, tekniskt sett skuggans färg (släckt ljus)
@@ -126,14 +127,22 @@ function makeBounds(s) { //s = skalfaktor. Funktion för skalning av de olika vi
 	};
 }
 function updateSize(){ //räknar om allt som beror på canvasens storlek som i sin tur beror på skräm/webläsare
-	canvas.width = 320;
-	canvas.height = 180;
+	const oldW = W;
+	const oldH = H;
+	const availW = window.innerWidth;
+	const availH = window.innerHeight - menu.offsetHeight;
+	const viewScale =  Math.max(Math.round(availH/goalH), 1); 
+	canvas.width = Math.floor(availW/viewScale);
+	canvas.height = Math.floor(availH/viewScale);
 	W = canvas.width; //canvas bredd
 	H = canvas.height; //canvas höjd
+	canvas.style.width = W*viewScale + "px";
+	canvas.style.height = H*viewScale + "px";
 	sandY = H-sandFrontH; //sanden på framsidan av akvariet, y-värde
 	vp = { x: W/2, y: surfaceY }; //vanishing point, mitten av horisontlinjen. Bredd/2 och y från vattenytans topp
 	sandCanvas.width = W;
 	sandCanvas.height = H;
+	fishes.forEach(f => {f.x *= W/oldW; f.y *= H/oldH});  //x_ny = x · (W_ny / W_gammal) 
 	updateDepth();
 }
 function updateDepth() { //räknar om allt som beror på tankens djup
@@ -379,7 +388,9 @@ depthDown.addEventListener("click", () => {
 	updateDepth();
 	fishes.forEach(f => { if (f.targetS < fishBack) f.targetS = randomDepth(); });
 });
-
+window.addEventListener("resize", () => {
+	updateSize();
+});
 
 	// === 12 START OCH LOOP (ladda sprites → skapa fiskar → gameLoop)
 updateSize();
