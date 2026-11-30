@@ -1,9 +1,14 @@
 	// === 1 ELEMENT (från HTML)
 const canvas = document.getElementById("tank");
+const menu = document.getElementById("menu");
+const tankSpace = document.getElementById("tankSpace");
 const lightBtn = document.getElementById("lightBtn");
 const depthUp = document.getElementById("depthUp");
 const depthDown = document.getElementById("depthDown");
-const menu = document.getElementById("menu");
+const setS = document.getElementById("setS");
+const setM = document.getElementById("setM");
+const setL = document.getElementById("setL");
+const fullScr = document.getElementById("fullScr");
 
 	// === 2 INSTÄLLNINGAR
 		//	2:1 Tank, djup och band
@@ -15,7 +20,7 @@ const lidY = 0; //top av tanken, lock, y-värde i framkant.
 const surfaceY = 20; //Vattenytans topp = horisontlinjen, y-värde
 const sandFrontH = 25; //px höjd för sand i framkant
 const surfaceH = 2; //Ytlinjens tjocklek/höjd i px
-const goalH = 180; // "spelpixlar". en målhöjd för att anpassa tanken till olika skärmstorlekar/upplösningar.
+const tankSizes = { S: 180, M: 270, L: 360 }; //Storlekar för tanken
 const minRatio = 4/3; //förhållande mellan bredd och höjd för att hålla tanken bredare änd en är hög
 
 		//	2:2 Färger och dimma
@@ -74,6 +79,8 @@ const fishes = [];
 
 let bandCount = minBands;
 
+let tankSize = "S"; // Vald tankstorlek, kan uppdateras med knappar. Nyckel i tankSizes (inställningar)
+
 	// === 5 ARTDATA
 const species = [
 	{ name: "Red tetra", 	src: "sprites/RedTetra.png", 	vx: 48 }, //vx är förflyttning i pixlar per sekund, w och h läses från sprite i stycke 12.
@@ -129,6 +136,7 @@ function makeBounds(s) { //s = skalfaktor. Funktion för skalning av de olika vi
 }
 function updateSize(){ //räknar om allt som beror på canvasens storlek som i sin tur beror på skräm/webläsare
 	const pxRatio = window.devicePixelRatio;
+	const goalH = tankSizes[tankSize];
 	const oldW = W;
 	const oldH = H;
 	const availW = window.innerWidth*pxRatio;
@@ -377,7 +385,8 @@ function drawFish(f) { //Här ritas fisken utifrån fisk-species
 }
 
 
-	// === 11 KNAPPAR
+	// === 11 AKTIVA ÄNDRINGAR
+		// 11:1 Knappar
 lightBtn.addEventListener("click", () => {
 	lightsOn=!lightsOn;
 });
@@ -391,9 +400,31 @@ depthDown.addEventListener("click", () => {
 	updateDepth();
 	fishes.forEach(f => { if (f.targetS < fishBack) f.targetS = randomDepth(); });
 });
-window.addEventListener("resize", () => {
+setS.addEventListener("click", () => {
+	tankSize="S";
 	updateSize();
 });
+setM.addEventListener("click", () => {
+	tankSize="M";
+	updateSize();
+});
+setL.addEventListener("click", () => {
+	tankSize="L";
+	updateSize();
+});
+fullScr.addEventListener("click", () => {
+	if (document.fullscreenElement) {
+	document.exitFullscreen();
+	} else {
+	tankSpace.requestFullscreen();
+}
+});
+
+		// 11:2 Övriga listeners
+	window.addEventListener("resize", () => {
+	updateSize();
+});
+
 
 	// === 12 START OCH LOOP (ladda sprites → skapa fiskar → gameLoop)
 updateSize();

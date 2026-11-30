@@ -20,3 +20,10 @@ body {
 	background-color: #3cb371;
 	display: block;
 }
+#tankSpace:fullscreen {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	background-color: black;
+}
