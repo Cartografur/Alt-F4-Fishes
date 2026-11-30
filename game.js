@@ -16,6 +16,7 @@ const surfaceY = 20; //Vattenytans topp = horisontlinjen, y-värde
 const sandFrontH = 25; //px höjd för sand i framkant
 const surfaceH = 2; //Ytlinjens tjocklek/höjd i px
 const goalH = 180; // "spelpixlar". en målhöjd för att anpassa tanken till olika skärmstorlekar/upplösningar.
+const minRatio = 4/3; //förhållande mellan bredd och höjd för att hålla tanken bredare änd en är hög
 
 		//	2:2 Färger och dimma
 const lightColor = [0, 0, 20]; // R G B, tekniskt sett skuggans färg (släckt ljus)
@@ -127,17 +128,19 @@ function makeBounds(s) { //s = skalfaktor. Funktion för skalning av de olika vi
 	};
 }
 function updateSize(){ //räknar om allt som beror på canvasens storlek som i sin tur beror på skräm/webläsare
+	const pxRatio = window.devicePixelRatio;
 	const oldW = W;
 	const oldH = H;
-	const availW = window.innerWidth;
-	const availH = window.innerHeight - menu.offsetHeight;
-	const viewScale =  Math.max(Math.round(availH/goalH), 1); 
+	const availW = window.innerWidth*pxRatio;
+	const availH = (window.innerHeight - menu.offsetHeight)*pxRatio;
+	const usableH = Math.min(availH, availW/minRatio);
+	const viewScale =  Math.max(Math.round(usableH/goalH), 1);
 	canvas.width = Math.floor(availW/viewScale);
-	canvas.height = Math.floor(availH/viewScale);
+	canvas.height = Math.floor(usableH/viewScale);
 	W = canvas.width; //canvas bredd
 	H = canvas.height; //canvas höjd
-	canvas.style.width = W*viewScale + "px";
-	canvas.style.height = H*viewScale + "px";
+	canvas.style.width = W*viewScale/pxRatio + "px";
+	canvas.style.height = H*viewScale/pxRatio + "px";
 	sandY = H-sandFrontH; //sanden på framsidan av akvariet, y-värde
 	vp = { x: W/2, y: surfaceY }; //vanishing point, mitten av horisontlinjen. Bredd/2 och y från vattenytans topp
 	sandCanvas.width = W;
