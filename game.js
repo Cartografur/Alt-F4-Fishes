@@ -63,8 +63,16 @@ const waterTop = surfaceY + surfaceH; //bandet av vattenyta. högsta kant för f
 const fishFront = lerp(bandEdge(0), bandEdge(1), depthBuffer); //främsta djupet för fisk
 
 	// === 4 TILLSTÅND (allt som ändras under spelets gång)
-let lightsOn=true;
-
+const game = {
+	saveVersion: 1,
+	lastSaved: Date.now(),
+	coins: 5,
+	lightsOn: true,
+	bandCount: minBands,
+	tankSize: "S", // Vald tankstorlek, kan uppdateras med knappar. Nyckel i tankSizes (inställningar)
+	fishCounter: 0,
+};
+	
 let W, H, sandY, vp; //alla värden räknas ut i updateSize
 
 let backDepth, backWall, fishBack; // alla värden räknas ut i updateDepth 
@@ -77,9 +85,6 @@ const tintCache = {}; //sparade dimmade kopior, nyckel = "artnamn_klass"
 
 const fishes = [];
 
-let bandCount = minBands;
-
-let tankSize = "S"; // Vald tankstorlek, kan uppdateras med knappar. Nyckel i tankSizes (inställningar)
 
 	// === 5 ARTDATA
 const species = [
@@ -118,6 +123,9 @@ function bandMid(i) {
 function darkness(s) { 
 	return Math.min(1, (1 - s) / maxDepth); //0 vid frontglas, 1 vid maxDepth
 }
+function pad(n, m) {
+	return String(n).padStart(m, "0");
+}
 
 	// === 7 DJUP OCH PERSPEKTIV
 function bandEdge(k) {
@@ -136,7 +144,7 @@ function makeBounds(s) { //s = skalfaktor. Funktion för skalning av de olika vi
 }
 function updateSize(){ //räknar om allt som beror på canvasens storlek som i sin tur beror på skräm/webläsare
 	const pxRatio = window.devicePixelRatio;
-	const goalH = tankSizes[tankSize];
+	const goalH = tankSizes[game.tankSize];
 	const oldW = W;
 	const oldH = H;
 	const availW = window.innerWidth*pxRatio;
@@ -157,8 +165,8 @@ function updateSize(){ //räknar om allt som beror på canvasens storlek som i s
 	updateDepth();
 }
 function updateDepth() { //räknar om allt som beror på tankens djup
-	backDepth = bandEdge(bandCount); //bakväggens djup
-	fishBack = lerp(backDepth, bandEdge(bandCount - 1), depthBuffer); //bakersta djupet för fisk
+	backDepth = bandEdge(game.bandCount); //bakväggens djup
+	fishBack = lerp(backDepth, bandEdge(game.bandCount - 1), depthBuffer); //bakersta djupet för fisk
 	backWall = makeBounds(backDepth);
 	drawSand();
 }
@@ -255,7 +263,7 @@ function drawTank() {
 	ctx.fillRect(backWall.left, surfaceY, backWall.right - backWall.left, backWall.floor - surfaceY);
 	
 	//band på glas, framifrån och bakåt
-	for (let i = 0; i < bandCount; i++) {
+	for (let i = 0; i < game.bandCount; i++) {
 		const a = makeBounds(bandEdge(i)); //bandets främre kant
 		const b = makeBounds(bandEdge(i+1)); //bandets bakre kant
 		const glassC = glassColor(i);
@@ -290,7 +298,7 @@ function drawSand() { //ritar sanden en gång på sand-canvasen, rad för rad, m
 		const f = u - i; //0 = i bandets mitt, 0.5 = på gränsen, 1 = i nästa bands mitt
 		const p = Math.max(0, Math.min(1, (f - 0.5) / sandDzone + 0.5)); //chansen att pixeln får nästa bands färg
 		const cFront = toRGB(sandColor(Math.max(0, i))); //spärr: inget band framför band 0
-		const cBack = toRGB(sandColor(Math.min(bandCount - 1, i + 1))); //spärr: inget band bakom det sista
+		const cBack = toRGB(sandColor(Math.min(game.bandCount - 1, i + 1))); //spärr: inget band bakom det sista
 		for (let x = b.left; x < b.right; x++) { //pixel för pixel längs raden
 			sctx.fillStyle = Math.random() < p ? cBack : cFront; //villkor ? om sant : om falskt, som OM() i Excel
 			sctx.fillRect(x, y, 1, 1);
@@ -320,6 +328,19 @@ function makeFish(sp) {
 		name: sp.name
 	};
 }
+function makeFishID() {
+	game.fishCounter += 1
+	const d = new Date();
+	const YY = String(d.getFullYear()).slice(2);
+	const MM = d.getMonth()+1;
+	const DD = d.getDate();
+	const hh = d.getHours();
+	const mm = d.getMinutes();
+	const ss = d.getSeconds();
+	const number = game.fishCounter;
+	return `${YY}${pad(MM,2)}${pad(DD,2)}-${pad(hh,2)}${pad(mm,2)}${pad(ss,2)}-${pad(number,3)}`;
+}
+
 function updateFish(f, dt) { //här uppdateras fiskens positions i tanken
 	if (f.s !== f.targetS) { //fisken glider mot nytt djup
 		const oldS = f.s;
@@ -388,28 +409,28 @@ function drawFish(f) { //Här ritas fisken utifrån fisk-species
 	// === 11 AKTIVA ÄNDRINGAR
 		// 11:1 Knappar
 lightBtn.addEventListener("click", () => {
-	lightsOn=!lightsOn;
+	game.lightsOn=!game.lightsOn;
 });
 depthUp.addEventListener("click", () => {
-	bandCount=Math.min(maxBands, bandCount + 1);
+	game.bandCount=Math.min(maxBands, game.bandCount + 1);
 	updateDepth();
 	fishes.forEach(f => { if (f.targetS < fishBack) f.targetS = randomDepth(); });
 });
 depthDown.addEventListener("click", () => {
-	bandCount=Math.max(minBands, bandCount - 1);
+	game.bandCount=Math.max(minBands, game.bandCount - 1);
 	updateDepth();
 	fishes.forEach(f => { if (f.targetS < fishBack) f.targetS = randomDepth(); });
 });
 setS.addEventListener("click", () => {
-	tankSize="S";
+	game.tankSize="S";
 	updateSize();
 });
 setM.addEventListener("click", () => {
-	tankSize="M";
+	game.tankSize="M";
 	updateSize();
 });
 setL.addEventListener("click", () => {
-	tankSize="L";
+	game.tankSize="L";
 	updateSize();
 });
 fullScr.addEventListener("click", () => {
@@ -461,7 +482,7 @@ function gameLoop(now){
 	const drawOrder = fishes.slice().sort((f1, f2) => f1.s - f2.s); //kopierar listan på fisk och sorterar bakifrån och fram på s
 	drawOrder.forEach(f => drawFish(f)); //ritar varje fisk från ordningen i drawOrder, bakifrån och fram
 	
-	if (!lightsOn) {
+	if (!game.lightsOn) {
 		ctx.fillStyle=toRGB(lightColor, lightAlpha);
 		ctx.fillRect (0,0,W,H);
 	}
