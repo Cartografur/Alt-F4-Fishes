@@ -55,6 +55,7 @@ const depthSpeed = 0.1;  	//hur snabbt fiskar glider i djupled (s per sekund)
 
 		//	2:5 Spara & ladda
 const saveKey = "AltF4Fishes_save";
+const autoSaveInterval = 30 * 1000; // värde i millisek, 1000 = 1 sek
 
 	// === 3 HÄRLEDDA VÄRDEN
 		//	3:1 Tankens geometri
@@ -455,14 +456,19 @@ fullScr.addEventListener("click", () => {
 });
 
 		// 7:2 Övriga listeners
-	window.addEventListener("resize", () => {
+window.addEventListener("resize", () => {
 	updateSize();
+});
+document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState === "visible") return;
+	saveGame();
 });
 
 
 	// === 8 START OCH LOOP (ladda sprites → skapa fiskar → gameLoop)
 loadGame();
 updateSize();
+setInterval(saveGame, autoSaveInterval);
 
 const loads = species.map(sp => { // ett "löfte" per bild
 	sp.sprite = new Image();
