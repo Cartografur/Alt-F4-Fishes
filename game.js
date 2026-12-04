@@ -53,6 +53,8 @@ const changeZ = 0.3; 		//chans per vändning. 1= alla vändningar resulterar i �
 const depthBuffer = 0.3; 	//andel av främsta/bakersta bandet som fiskarna inte simmar i
 const depthSpeed = 0.1;  	//hur snabbt fiskar glider i djupled (s per sekund)
 
+		//	2:5 Spara & ladda
+const saveKey = "AltF4Fishes_save";
 
 	// === 3 HÄRLEDDA VÄRDEN
 		//	3:1 Tankens geometri
@@ -97,8 +99,8 @@ const species = [
 	{ name: "Sprite test", 	src: "sprites/fish_01.png", 	vx: 20 }
 ];
 
-
-	// === 6 HJÄLPFUNKTIONER
+	// === 6 FUNKTIONER
+		// 6:1 Hjälpfunktioner
 function lerp(a,b,t) { //formel för linjär förändring, Linear interpolation
 	return a + t * (b - a); 
 }
@@ -124,10 +126,10 @@ function darkness(s) {
 	return Math.min(1, (1 - s) / maxDepth); //0 vid frontglas, 1 vid maxDepth
 }
 function pad(n, m) {
-	return String(n).padStart(m, "0");
+	return String(n).padStart(m, "0"); // n = det som ska padas, m = hur många siffror som är max.
 }
 
-	// === 7 DJUP OCH PERSPEKTIV
+		// 6:2 Djup & perspektiv
 function bandEdge(k) {
 	return 1-maxDepth*(1-depthRatio**k); // ** är ^, men ^ är nåt annat i JS
 }
@@ -175,7 +177,7 @@ function randomDepth() { //slumpar fiskens djup (s) efter tillgängligt utrymme 
 }
 
 
-	// === 8 DIMMA
+		// 6:3 Dimma
 // Funktionen nedan kommer från Beer-Lambert.
 // en lag som beskriver hur ljus absorberas direkt proportionerligt till en substans koncentration (luddig förklaring)
 // d = distance, avstånd. 1 minus objektets position i z. I det här fallet avstånd mellan front av akvarie och enhet
@@ -212,7 +214,7 @@ function getTinted(f) {//hämtar fiskens dimmade kopia, gör den om den inte fin
 }
 
 
-	// === 9 RITA TANKEN
+		// 6:4 Rita tanken
 function fillPolygon(points, color) { //rita och fylla polygoner enligt position från hörnen av de olika skalningarna, color är en RGB array
 	ctx.fillStyle = toRGB(color); 
 	ctx.beginPath();
@@ -307,7 +309,7 @@ function drawSand() { //ritar sanden en gång på sand-canvasen, rad för rad, m
 }
 
 
-	// === 10 FISKAR
+		// 6:5 Fiskar
 function makeFish(sp) {
 	let dir = 1;
 	if (Math.random() < 0.5) {
@@ -329,7 +331,7 @@ function makeFish(sp) {
 	};
 }
 function makeFishID() {
-	game.fishCounter += 1
+	game.fishCounter += 1;
 	const d = new Date();
 	const YY = String(d.getFullYear()).slice(2);
 	const MM = d.getMonth()+1;
@@ -405,9 +407,20 @@ function drawFish(f) { //Här ritas fisken utifrån fisk-species
 	}
 }
 
+		// 6:6 Spara & ladda
+function saveGame() {
+	game.lastSaved = Date.now();
+	localStorage.setItem(saveKey, JSON.stringify(game));
+}
+function loadGame() {
+	const saveData = localStorage.getItem(saveKey);
+	if (saveData === null ) return console.log("No save found");
+	const getSave = JSON.parse(saveData);
+	Object.assign(game, getSave);
+}
 
-	// === 11 AKTIVA ÄNDRINGAR
-		// 11:1 Knappar
+	// === 7 AKTIVA ÄNDRINGAR
+		// 7:1 Knappar
 lightBtn.addEventListener("click", () => {
 	game.lightsOn=!game.lightsOn;
 });
@@ -441,13 +454,14 @@ fullScr.addEventListener("click", () => {
 }
 });
 
-		// 11:2 Övriga listeners
+		// 7:2 Övriga listeners
 	window.addEventListener("resize", () => {
 	updateSize();
 });
 
 
-	// === 12 START OCH LOOP (ladda sprites → skapa fiskar → gameLoop)
+	// === 8 START OCH LOOP (ladda sprites → skapa fiskar → gameLoop)
+loadGame();
 updateSize();
 
 const loads = species.map(sp => { // ett "löfte" per bild
